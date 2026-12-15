@@ -1,0 +1,23 @@
+{
+  "manifest_version": 3,
+  "name": "AIO drop helper",
+  "version": "0.3.0",
+  "description": "Drop a .aio file on an upload box; the matching photo, resume or portfolio goes in. Never submits.",
+  "content_scripts": [
+    {
+      "matches": ["http://*/*", "https://*/*"],
+      "js": ["core.js", "content.js"],
+      "run_at": "document_start",
+      "all_frames": true,
+      "match_origin_as_fallback": true
+    },
+    {
+      "matches": ["http://*/*", "https://*/*"],
+      "js": ["main.js"],
+      "world": "MAIN",
+      "run_at": "document_start",
+      "all_frames": true,
+      "match_origin_as_fallback": true
+    }
+  ]
+}

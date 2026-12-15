@@ -1,0 +1,4 @@
+*.aio
+*.aio.tmp
+app/Aio.exe
+HANDOFF.md
