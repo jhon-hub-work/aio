@@ -44,37 +44,53 @@ async function main() {
   fs.writeFileSync(at("My CV.pdf"), "%PDF-1.4 dummy");
   fs.writeFileSync(at("My CV.docx"), "PK dummy");
   fs.writeFileSync(at("Work.html"), "<h1>My work</h1>".repeat(50));
+  fs.writeFileSync(at("Activity.docx"), "PK activity");
 
-  const lone = pack(`resume=${at("My CV.pdf")}`);
-  assert.strictEqual(lone.status, 1, "a resume without a DOCX must be refused");
-  assert.match(lone.stderr, /both a PDF and a DOCX/);
-  assert.ok(!fs.existsSync(aio), "a refused pack must not leave a file");
-
-  const made = pack(`photo=${at("Me.png")}`, `resume=${at("My CV.pdf")}`, `resume=${at("My CV.docx")}`, `portfolio=${at("Work.html")}`);
+  const made = pack(`Photo=${at("Me.png")}`, `Resume=${at("My CV.pdf")}`, `Resume=${at("My CV.docx")}`, `Portfolio=${at("Work.html")}`, `Activity report=${at("Activity.docx")}`);
   assert.strictEqual(made.status, 0, made.stderr);
 
   const files = await AIO.read(new Blob([fs.readFileSync(aio)]));
-  assert.deepStrictEqual(files.map((f) => f.file.name).sort(), ["Me.jpg", "Me.png", "My CV.docx", "My CV.pdf", "Work.html", "Work.pdf"]);
+  assert.deepStrictEqual(files.map((f) => f.file.name).sort(), ["Activity.docx", "Me.jpg", "Me.png", "My CV.docx", "My CV.pdf", "Work.html", "Work.pdf"]);
   assert.strictEqual(await files.find((f) => f.file.name === "My CV.pdf").file.text(), "%PDF-1.4 dummy");
   assert.strictEqual((await files.find((f) => f.file.name === "Work.pdf").file.text()).slice(0, 4), "%PDF");
 
   const name = (accept, text) => AIO.match(files, accept, text).pick?.file.name;
   assert.strictEqual(name("image/*", "Upload your photo"), "Me.jpg");
-  assert.strictEqual(name("image/png", "Photo"), "Me.png");
+  assert.strictEqual(name("image/png", "Profile picture"), "Me.png");
   assert.strictEqual(name(".pdf,.doc,.docx", "Resume"), "My CV.pdf");
-  assert.strictEqual(name(".docx", "Resume"), "My CV.docx");
+  assert.strictEqual(name(".docx", "sTest uploadFile candidateResume"), "My CV.docx");
+  assert.strictEqual(name(".docx", "Upload your activity report"), "Activity.docx", "two DOCX files: the name decides");
   assert.strictEqual(name(".docx", ""), undefined, "a box that says nothing asks");
-  assert.strictEqual(name(".doc,.docx", "Cover letter"), undefined, "never the resume as a cover letter");
-  assert.strictEqual(name("*/*", "Resume"), "My CV.pdf");
+  assert.strictEqual(AIO.match(files, ".docx", "").choose.length, 2);
+  assert.strictEqual(name(".doc,.docx", "Cover letter"), undefined, "never another file as a cover letter");
+  assert.strictEqual(name("*/*", "Curriculum vitae"), "My CV.pdf");
   assert.strictEqual(name("image/jpg", "Photo"), "Me.jpg");
   assert.strictEqual(name("application/pdf", "Portfolio"), "Work.pdf");
-  assert.strictEqual(name(".html,.pdf", "Portfolio"), "Work.pdf");
   assert.strictEqual(name(".html", "Portfolio"), "Work.html");
-  assert.strictEqual(name("", "Curriculum vitae"), "My CV.pdf");
-  assert.strictEqual(AIO.match(files, "", "").choose.length, 6, "unclear box asks");
-  assert.ok(AIO.match(files, "application/pdf", "").choose.length, "resume or portfolio PDF asks");
+  assert.strictEqual(name("", "Photograph release form"), undefined, "part of a word is not a match");
   assert.strictEqual(AIO.match(files, "video/*", "").choose.length, 0);
-  assert.strictEqual(AIO.match(files, ".docx", "Portfolio").pick, undefined, "never give a resume to a portfolio box");
+  const two = [{ item: "Report", ext: "pdf" }, { item: "Activity report", ext: "pdf" }];
+  assert.deepStrictEqual(AIO.named(two, "Activity report"), ["Activity report"], "the longer name wins");
+
+  // a .aio from the first version (three fixed places) still opens in both readers
+  const v1 = at("v1.aio");
+  const zipped = spawnSync("powershell.exe", ["-NoProfile", "-Command", `Add-Type -AssemblyName System.IO.Compression.FileSystem; $d='${at("v1")}'; New-Item -ItemType Directory "$d\\resume" | Out-Null; Set-Content "$d\\resume\\old.pdf" '%PDF old' -NoNewline; Set-Content "$d\\manifest.json" '{"version":1,"slots":{"resume":["resume/old.pdf"]}}' -NoNewline; $z=[IO.Compression.ZipFile]::Open('${v1}','Create'); foreach($n in 'manifest.json','resume/old.pdf'){ [IO.Compression.ZipFileExtensions]::CreateEntryFromFile($z, "$d/$n", $n) | Out-Null }; $z.Dispose()`], { encoding: "utf8" });
+  assert.ok(fs.existsSync(v1), zipped.stderr);
+  const old = await AIO.read(new Blob([fs.readFileSync(v1)]));
+  assert.deepStrictEqual(old.map((f) => [f.item, f.file.name]), [["Resume", "old.pdf"]]);
+  // the Windows program reads it too
+  const load = (file) =>
+    spawnSync("powershell.exe", ["-NoProfile", "-Command", `$t=[Reflection.Assembly]::LoadFile('${exe}').GetType('Pack'); $r=$t.GetMethod('Load').Invoke($null,[object[]]@([string]'${file}',[string]'${at("loaded")}')); $r | ForEach-Object { '{0}={1}' -f $_.name, $_.files.Count }`], { encoding: "utf8" });
+  const opened = load(v1);
+  assert.strictEqual(opened.stdout.trim(), "Resume=1", opened.stderr);
+
+  // a name with accents survives the trip from the program to the helper
+  const accents = at("accents.aio");
+  assert.strictEqual(spawnSync(exe, ["--pack", accents, `Currículum=${at("My CV.pdf")}`]).status, 0);
+  const named = await AIO.read(new Blob([fs.readFileSync(accents)]));
+  assert.deepStrictEqual(named.map((f) => [f.item, f.file.name]), [["Currículum", "My CV.pdf"]]);
+  assert.deepStrictEqual(AIO.named([{ item: "File" }, { item: "Document 2" }], "Upload file or document"), [], "generic names never match");
+
   // the card pictures: a real PDF (the printed portfolio) and a photo
   for (const file of ["Work.pdf", "Me.png"]) {
     fs.writeFileSync(at("in" + path.extname(file)), Buffer.from(await files.find((f) => f.file.name === file).file.arrayBuffer()));

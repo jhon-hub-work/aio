@@ -17,20 +17,20 @@
       if (inside.length) return inside.length === 1 ? inside[0] : null;
     }) || null;
 
-  // Words that describe the box. Stops at the first level that names a slot.
-  const textFor = (input, target) => {
+  // Words that describe the box. Stops at the first level that names one of the files.
+  const textFor = (files, input, target) => {
+    const says = (text) => AIO.named(files, text).length || AIO.isOther(text);
     const own = input
       ? [...(input.labels || [])].map((l) => l.innerText).concat(input.name, input.id, input.getAttribute("aria-label")).join(" ")
       : "";
-    const words = own.replace(/[_-]/g, " ");
-    if (AIO.slotsIn(words).length || AIO.isOther(words)) return words;
+    if (says(own)) return own;
     // an input main.js parked on <html> has no surroundings of its own
-    if (input?.parentElement === document.documentElement) return words;
+    if (input?.parentElement === document.documentElement) return own;
     return (
       nearest(input || target, (el) => {
         if (el.querySelectorAll(INPUT).length > 1) return ""; // text would mix two boxes
         const text = (el.innerText || "").slice(0, 300);
-        if (AIO.slotsIn(text).length) return text;
+        if (says(text)) return text;
       }) || ""
     );
   };
@@ -59,23 +59,41 @@
     host = document.createElement("div");
     const root = host.attachShadow({ mode: "closed" });
     const box = document.createElement("div");
-    box.setAttribute("role", "status");
-    box.style.cssText = "position:fixed;right:16px;bottom:16px;z-index:2147483647;max-width:320px;padding:12px 14px;background:#111;color:#fff;font:14px/1.4 system-ui;border-radius:8px";
-    box.textContent = message;
+    box.setAttribute("role", choices.length ? "dialog" : "status");
+    box.setAttribute("aria-label", "AIO");
+    const style = document.createElement("style");
+    style.textContent = `
+      :host { color-scheme: light dark; }
+      div { position: fixed; right: 16px; bottom: 16px; z-index: 2147483647; box-sizing: border-box; width: 320px; max-width: calc(100vw - 32px);
+        max-height: 60vh; overflow: auto; padding: 16px; border-radius: 8px; border: 1px solid light-dark(#d1d1d6, #48484a);
+        background: light-dark(#fff, #1c1c1e); color: light-dark(#1d1d1f, #f5f5f7); font: 14px/1.5 system-ui; text-align: left; }
+      button { display: block; width: 100%; margin-top: 8px; padding: 8px 12px; border: 0; border-radius: 6px; text-align: left; cursor: pointer;
+        font: inherit; background: light-dark(#e5e5ea, #3a3a3c); color: inherit; }
+      button:focus-visible { outline: 2px solid light-dark(#0062c4, #4da3ff); outline-offset: 2px; }`;
+    // the text goes in after the region is on the page, or screen readers may stay silent
+    const said = box.appendChild(document.createElement("span"));
+    const back = document.activeElement;
+    const close = () => {
+      host.remove();
+      back?.focus?.();
+    };
+    box.addEventListener("keydown", (e) => e.key === "Escape" && close());
     const button = (label, action) => {
       const b = document.createElement("button");
       b.textContent = label;
-      b.style.cssText = "display:block;margin-top:8px;padding:6px 10px;font:inherit;cursor:pointer";
       b.addEventListener("click", (e) => e.isTrusted && action());
       box.append(b);
     };
-    for (const c of choices) button(`${c.slot}: ${c.file.name}`, () => onPick(c));
-    button("Close", () => host.remove());
-    root.append(box);
+    for (const c of choices) button(`${c.item}: ${c.file.name}`, () => onPick(c));
+    button("Close", close);
+    root.append(style, box);
     document.documentElement.append(host);
-    if (!choices.length) {
+    setTimeout(() => (said.textContent = message), 50);
+    // a question takes the keyboard; a message stays long enough to read, then goes
+    if (choices.length) box.querySelector("button").focus();
+    else {
       const mine = host;
-      setTimeout(() => mine.remove(), 6000);
+      setTimeout(() => mine.remove(), 10000);
     }
   };
 
@@ -93,18 +111,19 @@
       const taken = attach(choice.file, input, target);
       note(
         !taken
-          ? "This spot did not take the file. Drop on the upload box, or use the AIO app."
+          ? "This place did not take the file. Drop it on the upload box, or use the AIO program."
           : input
-            ? `Attached ${choice.file.name}. Check it, then submit yourself.`
-            : `Sent ${choice.file.name} to that spot. Check the page shows it before you submit.`
+            ? `AIO added ${choice.file.name}. Look at it. Then send the form yourself.`
+            : `AIO gave ${choice.file.name} to this place. Make sure the page shows it before you send the form.`
       );
     };
     try {
       const accept = input?.accept || "";
-      const { pick, choose } = AIO.match(await AIO.read(aio), accept, textFor(input, target));
+      const files = await AIO.read(aio);
+      const { pick, choose } = AIO.match(files, accept, textFor(files, input, target));
       if (pick) use(pick);
-      else if (choose.length) note("Which one does this box want?", choose, use);
-      else note(`Nothing in your .aio fits this box${accept ? ` (it wants ${accept})` : ""}.`);
+      else if (choose.length) note("Which file does this box need?", choose, use);
+      else note(`Your AIO file has no file for this box${accept ? `. The box needs: ${accept.replace(/,\.aio$/, "")}` : ""}.`);
     } catch (error) {
       note(error.message);
     }

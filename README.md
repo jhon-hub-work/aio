@@ -1,45 +1,69 @@
-# AIO
+# AIO: all your files in one file
 
-**All in one:** put your files into one `.aio`, and every upload box gets the right one in the right
-format. Version 1 holds a photo, a resume and a portfolio; more kinds are planned. MIT license.
-It is a plain zip plus `manifest.json`. **It is not encrypted: anyone who gets your `.aio` can open it.**
+Put your files into one `.aio` file. An upload box then gets the correct file in the correct type.
 
-Windows only for now.
+**AIO is for Windows now. Mac and Linux come later.**
 
-## Build
+![The AIO window with four files: Photo, Resume, Portfolio and Activity report](docs/window.png)
 
-    ./app/build.ps1        # uses the C# compiler that ships with Windows
+## Install
 
-## Make your .aio
+1. Download `Aio.exe` from the [Releases page](https://github.com/jhon-hub-work/aio/releases).
+2. Open `Aio.exe`.
+3. If Windows shows "Windows protected your PC", press **More info**.
+4. Press **Run anyway**. Windows shows this because AIO has no paid certificate.
+5. Press **Yes** to install.
 
-1. Run `app/Aio.exe`.
-2. Drop files on the boxes. Resume needs both a PDF and a DOCX. The portfolio page must be one
-   self-contained `.html`.
-3. Press **Save .aio**. The app adds JPG/PNG copies of the photo and a PDF of the portfolio (made with Edge).
+To remove AIO, open **Settings > Apps > Installed apps**. Find **AIO** and press **Uninstall**.
 
-Each card shows a small picture of its file; click it to see every page. An HTML portfolio is shown as
-its PDF copy. A resume shows the PDF (a DOCX has no picture).
+## Make your AIO file
 
-## Use it
+1. Open AIO from the Start menu.
+2. Drag a file onto **Photo**, **Resume** or **Portfolio**.
+3. Press **+ Add file** for other files, for example an activity report.
+4. To change a name, press **•••**, then **Rename**.
+5. Press **Save**.
 
-- **App:** open the `.aio`, drag a format button (PDF, JPG, ...) onto a site, a folder or an email.
-  Enter on a button copies the file. The app keeps unpacked copies in `%TEMP%\aio-files` so uploads
-  still work after you close it; copies older than 7 days are removed the next time it starts.
-- **Brave/Chrome/Edge helper:** open `brave://extensions`, turn on Developer mode, **Load unpacked**,
-  pick the `extension` folder. Then drag the `.aio` onto an upload box, or press the site's Upload button
-  and pick the `.aio`. The helper attaches the matching file and names it. It never presses Submit, but some sites upload as soon as a file is attached.
+The name of each file is important. An upload box that asks for a "Resume" gets your **Resume** file.
+If AIO is not sure, it asks you.
 
-Tell Windows about `.aio` (icon, double-click, Default apps, Start search): `./app/register.ps1`
-(undo with `-Remove`). Run it again if you move the folder. `app/make-icon.ps1` redraws the icon.
+AIO makes JPG and PNG copies of pictures. It makes a PDF copy of a web page (`.html`).
 
-## Test
+## Use your AIO file
 
+**With the AIO program:** drag a format button (**PDF**, **JPG**) onto a website, a folder or an email.
+
+**With the browser helper** (Brave, Chrome or Edge), add the helper one time:
+
+1. Open `brave://extensions` (or `chrome://extensions`).
+2. Set **Developer mode** to on.
+3. Press **Load unpacked**.
+4. Paste `%LOCALAPPDATA%\Programs\AIO\extension` and press **Enter**.
+
+Then drag your `.aio` onto an upload box. You can also press the upload button and select the `.aio`.
+The helper does not send the form. But some websites upload a file immediately when you add it.
+
+## Before you share
+
+**An `.aio` file is not locked.** A person who has your `.aio` file can open all the files in it.
+
+## Limits
+
+- Some websites do not take files from the helper. Use the AIO program there.
+- Some special upload buttons can send the full `.aio` file. Drag the file onto the box instead.
+- AIO does not check file size limits or photo size limits.
+- To upload the `.aio` file itself, turn off the helper.
+
+## For developers
+
+    ./app/build.ps1        # builds app/Aio.exe with the C# compiler in Windows
     node test/test.js      # needs Node 22+, Brave and Edge
 
-## Known limits
+- An `.aio` file is a zip with `manifest.json`:
+  `{"version":2,"items":[{"name":"Resume","files":["Resume/cv.pdf"]}]}`. Version 1 files still open.
+- `Aio.exe --install` and `--uninstall` work without questions. Install is for the current user only.
+- "Special upload buttons" above: inputs inside a closed shadow root, and `showOpenFilePicker`.
+- The app keeps unpacked copies in `%TEMP%\aio-files`, so uploads work after you close it.
+  It removes copies older than 7 days when it starts.
 
-- Custom drop zones may ignore the helper. Use the app there.
-- A site whose upload button hides inside a *closed* shadow root, or uses `showOpenFilePicker`, is not
-  covered: picking the `.aio` there sends the whole file. Drag it onto the box instead, or use the app.
-- File size and photo dimension limits are not handled.
-- The helper swaps every dropped or picked `.aio`. To upload the `.aio` itself (a backup, say), turn the helper off.
+MIT license.

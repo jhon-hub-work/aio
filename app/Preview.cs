@@ -12,11 +12,11 @@ using Windows.Storage.Streams;
 
 static class Preview
 {
-    // The file that shows what a card holds. Resume and portfolio show the PDF; a DOCX alone has no picture.
-    public static string Source(string slot, List<string> files)
+    // The file that shows what an item holds: a picture, else the PDF, else the web page. A DOCX alone has none.
+    public static string Source(List<string> files)
     {
-        if (slot == "photo") return files.FirstOrDefault();
-        return files.FirstOrDefault(f => Is(f, ".pdf")) ?? files.FirstOrDefault(f => Is(f, ".html") || Is(f, ".htm"));
+        return files.FirstOrDefault(Pack.IsImage) ?? files.FirstOrDefault(f => Is(f, ".pdf"))
+            ?? files.FirstOrDefault(f => Is(f, ".html") || Is(f, ".htm"));
     }
 
     static bool Is(string path, string extension) { return path.EndsWith(extension, StringComparison.OrdinalIgnoreCase); }

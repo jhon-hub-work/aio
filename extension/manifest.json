@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "name": "AIO drop helper",
-  "version": "0.3.0",
-  "description": "Drop a .aio file on an upload box; the matching photo, resume or portfolio goes in. Never submits.",
+  "version": "0.4.0",
+  "description": "Put a .aio file on an upload box. AIO adds the correct file. It does not send the form.",
   "content_scripts": [
     {
       "matches": ["http://*/*", "https://*/*"],
