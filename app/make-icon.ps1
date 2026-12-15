@@ -23,6 +23,7 @@ $images = foreach ($size in 16, 24, 32, 48, 64, 256) {
         $g.DrawString('AIO', $font, [Drawing.Brushes]::White, [Drawing.RectangleF]::new(32 * $u, 28 * $u, 62 * $u, 70 * $u), $format)
     }
     $g.Dispose()
+    if ($size -eq 256) { $bitmap.Save("$PSScriptRoot\..\docs\logo.png") } # for the README
     $stream = [IO.MemoryStream]::new()
     $bitmap.Save($stream, [Drawing.Imaging.ImageFormat]::Png)
     $bitmap.Dispose()

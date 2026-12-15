@@ -1,3 +1,5 @@
+<p align="center"><img src="docs/logo.png" alt="AIO logo: three stacked cards" width="128"></p>
+
 # AIO: all your files in one file
 
 Put your files into one `.aio` file. An upload box then gets the correct file in the correct type.
@@ -8,11 +10,17 @@ Put your files into one `.aio` file. An upload box then gets the correct file in
 
 ## Install
 
-1. Download `Aio.exe` from the [Releases page](https://github.com/jhon-hub-work/aio/releases).
-2. Open `Aio.exe`.
-3. If Windows shows "Windows protected your PC", press **More info**.
-4. Press **Run anyway**. Windows shows this because AIO has no paid certificate.
-5. Press **Yes** to install.
+1. Press the **Windows** key, type `powershell`, and press **Enter**.
+2. Copy this line, paste it, and press **Enter**:
+
+```powershell
+irm https://raw.githubusercontent.com/jhon-hub-work/aio/main/install.ps1 | iex
+```
+
+3. Wait for the message "AIO is installed".
+
+The line downloads AIO, builds it on your computer and installs it. You do not need npm, pip or
+administrator rights. To see what it does first, read [install.ps1](install.ps1).
 
 To remove AIO, open **Settings > Apps > Installed apps**. Find **AIO** and press **Uninstall**.
 
